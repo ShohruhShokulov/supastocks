@@ -103,7 +103,7 @@ export function useMarket() {
     supabase.from('stocks').select('*').then(({ data }) => data && setStocks(data))
     supabase.from('event_state').select('phase,real_top').eq('id', 1).maybeSingle().then(({ data }) => data && setEvent(data))
     loadTicks(); loadSide()
-    const tickTimer = window.setInterval(loadTicks, 30_000)
+    const tickTimer = window.setInterval(() => { loadTicks(); loadSide() }, 30_000)
 
     const channel = supabase.channel('market')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stocks' }, (payload) => {
