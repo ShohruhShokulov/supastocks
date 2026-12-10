@@ -20,6 +20,7 @@ export type Leader = { id: string; nickname: string; cash: number; net_worth: nu
 
 // ---- Bonding curve (mirrors the Postgres functions) ----
 export const START_CASH = 1_000_000
+export const WHALE_QTY = 20
 export const curvePrice = (supply: number) => 1000 + 50 * supply
 export const curveCost = (supply: number, qty: number) =>
   qty * 1000 + 50 * (qty * supply + (qty * (qty - 1)) / 2)
@@ -71,6 +72,8 @@ export function useMarket() {
   const [flash, setFlash] = useState<Record<string, 'up' | 'down'>>({})
   const [live, setLive] = useState(false)
   const [event, setEvent] = useState<EventState>({ phase: 'open', real_top: [] })
+  const [whale, setWhale] = useState<Trade | null>(null)
+  const whaleTimer = useRef<number | null>(null)
   const pending = useRef<number | null>(null)
 
   const loadTicks = useCallback(async () => {
@@ -123,7 +126,13 @@ export function useMarket() {
         }))
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'trades' }, (payload) => {
-        setTrades((prev) => [payload.new as Trade, ...prev].slice(0, 40))
+        const t = payload.new as Trade
+        setTrades((prev) => [t, ...prev].slice(0, 40))
+        if (t.qty >= WHALE_QTY) {
+          setWhale(t)
+          if (whaleTimer.current) window.clearTimeout(whaleTimer.current)
+          whaleTimer.current = window.setTimeout(() => setWhale(null), 5000)
+        }
         scheduleSide()
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'event_state' }, (payload) => {
@@ -143,5 +152,5 @@ export function useMarket() {
 
   const byId = useMemo(() => Object.fromEntries(stocks.map((s) => [s.id, s])), [stocks])
 
-  return { stocks, trades, ticks, players, leaders, flash, live, event, change, byId, refresh: loadSide }
+  return { stocks, trades, ticks, players, leaders, flash, live, event, whale, change, byId, refresh: loadSide }
 }

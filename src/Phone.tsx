@@ -80,6 +80,18 @@ function Trader({ session, onLeave }: { session: Session; onLeave: () => void })
 
   const notify = (text: string, ok = true) => { setToast({ text, ok }); window.setTimeout(() => setToast(null), 2600) }
 
+  const share = async (nick: string, change: number) => {
+    const best = Object.entries(me.holdings).sort((a, b) => b[1] * (m.byId[b[0]]?.price ?? 0) - a[1] * (m.byId[a[0]]?.price ?? 0))[0]
+    const pick = best && m.byId[best[0]] ? ` My biggest bet: $${m.byId[best[0]].ticker}.` : ''
+    const text = `${nick} is ${change >= 0 ? 'up' : 'down'} ${Math.abs(change).toFixed(1)}% on SupaStocks 📈${pick} Trade the room:`
+    const url = window.location.origin
+    try {
+      if (navigator.share) { await navigator.share({ title: 'SupaStocks', text, url }); return }
+      await navigator.clipboard.writeText(`${text} ${url}`)
+      notify('Copied! Paste it in the event chat 📋')
+    } catch { /* share cancelled */ }
+  }
+
   const holdingsValue = useMemo(
     () => Object.entries(me.holdings).reduce((sum, [id, q]) => sum + q * (m.byId[id]?.price ?? 0), 0),
     [me.holdings, m.byId],
@@ -95,7 +107,8 @@ function Trader({ session, onLeave }: { session: Session; onLeave: () => void })
       <header className="sticky top-0 z-10 bg-bg/90 backdrop-blur border-b border-line px-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
           <Logo compact />
-          <a href="/board" className="ml-auto mr-2 text-[11px] border border-line rounded px-2 py-1 text-muted whitespace-nowrap">📺 Board</a>
+          <button onClick={() => share(session.nickname, pnl)} className="ml-auto mr-2 text-[11px] border border-line rounded px-2 py-1 text-muted whitespace-nowrap">📤 Share</button>
+          <a href="/board" className="mr-2 text-[11px] border border-line rounded px-2 py-1 text-muted whitespace-nowrap">📺 Board</a>
           <button onClick={c.toggle} className="text-[11px] border border-line rounded px-2 py-1 text-muted whitespace-nowrap">
             {c.mode === 'kr' ? '🇰🇷 red ▲' : '🇺🇸 green ▲'}
           </button>
@@ -269,7 +282,22 @@ function TradeSheet({ stock, session, owned, cash, c, ticks, change, onClose, on
 }) {
   const [qty, setQty] = useState(1)
   const [busy, setBusy] = useState(false)
+  const [holders, setHolders] = useState<{ nickname: string; qty: number }[]>([])
   const mine = stock.owner_id === session.player_id
+
+  useEffect(() => {
+    let alive = true
+    supabase.from('holdings').select('qty, players(nickname)').eq('stock_id', stock.id).gt('qty', 0)
+      .order('qty', { ascending: false }).limit(5)
+      .then(({ data }) => {
+        if (!alive || !data) return
+        setHolders(data.map((h) => {
+          const p = h.players as unknown as { nickname: string } | { nickname: string }[] | null
+          return { qty: h.qty, nickname: (Array.isArray(p) ? p[0]?.nickname : p?.nickname) ?? 'trader' }
+        }))
+      })
+    return () => { alive = false }
+  }, [stock.id, stock.supply])
   const buyCost = curveCost(stock.supply, qty)
   const sellQty = Math.min(qty, owned)
   const sellGet = sellQty > 0 ? curveCost(stock.supply - sellQty, sellQty) : 0
@@ -304,6 +332,16 @@ function TradeSheet({ stock, session, owned, cash, c, ticks, change, onClose, on
           <div><div className="num text-white text-sm">{stock.supply}</div>shares out</div>
           <div><div className="num text-white text-sm">{owned}</div>you own</div>
           <div><div className="num text-white text-sm">{won(stock.volume)}</div>volume</div>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase tracking-widest text-muted mb-1">{mine ? '💚 Who believes in you' : '🙌 Top believers'}</div>
+          {holders.length ? (
+            <div className="flex flex-wrap gap-1.5">
+              {holders.map((h, i) => (
+                <span key={i} className="text-xs rounded-full border border-line px-2 py-1">{['🥇', '🥈', '🥉'][i] ?? '•'} {h.nickname} <span className="num text-muted">×{h.qty}</span></span>
+              ))}
+            </div>
+          ) : <div className="text-xs text-muted">No holders yet. {mine ? 'Go pitch it!' : 'Be the first believer.'}</div>}
         </div>
         <div className="flex gap-2">
           {[1, 5, 10, 25].map((n) => (

@@ -63,6 +63,18 @@ export default function Board() {
         </div>
       </header>
 
+      {m.whale && (
+        <div key={m.whale.id} className="fixed inset-x-0 top-24 z-50 flex justify-center pointer-events-none">
+          <div className="slide-in rounded-3xl px-10 py-6 shadow-2xl text-center border-2" style={{ background: '#0e131b', borderColor: m.whale.side === 'buy' ? c.up : c.down }}>
+            <div className="text-5xl">🐋</div>
+            <div className="text-3xl font-extrabold mt-2">WHALE ALERT</div>
+            <div className="num text-2xl mt-1">
+              {m.players[m.whale.player_id] ?? 'A trader'} <span style={{ color: m.whale.side === 'buy' ? c.up : c.down }}>{m.whale.side === 'buy' ? 'bought' : 'dumped'}</span> {m.whale.qty} ${m.byId[m.whale.stock_id]?.ticker ?? ''} for {won(m.whale.total)}
+            </div>
+          </div>
+        </div>
+      )}
+
       {m.event.phase === 'closed' && (
         <div className="mx-8 mb-4 rounded-2xl border border-yellow-400/60 bg-yellow-400/10 px-6 py-3 flex items-center justify-between slide-in">
           <span className="text-xl font-extrabold">🔔 The market is closed. Final prices are locked.</span>
