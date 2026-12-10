@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-bg: #07090d;
+  --color-panel: #0e131b;
+  --color-line: #1c2431;
+  --color-muted: #7d8899;
+  --color-supa: #3ecf8e;
+}
+
+:root { color-scheme: dark; }
+html, body, #root { min-height: 100%; }
+body { background: var(--color-bg); color: #e8edf5; font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+@keyframes flash-up { from { background: rgba(255, 59, 92, .35); } to { background: transparent; } }
+@keyframes flash-down { from { background: rgba(59, 130, 246, .35); } to { background: transparent; } }
+.flash-up { animation: flash-up 1.2s ease-out; }
+.flash-down { animation: flash-down 1.2s ease-out; }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { animation: marquee 40s linear infinite; }
+
+@keyframes slide-in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.slide-in { animation: slide-in .35s ease-out; }
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+.sheet-up { animation: sheet-up .25s ease-out; }
+
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.live-dot { animation: pulse-dot 1.4s infinite; }
