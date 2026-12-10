@@ -50,12 +50,12 @@ function Join({ onJoined }: { onJoined: (s: Session) => void }) {
   )
 }
 
-function Logo() {
+function Logo({ compact }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       <img src="/favicon.svg" className="w-8 h-8" alt="" />
       <span className="font-extrabold tracking-tight text-lg">Supa<span className="text-supa">Stocks</span></span>
-      <span className="ml-1 text-[10px] uppercase tracking-widest text-muted border border-line rounded px-1.5 py-0.5">Seoul Exchange</span>
+      {!compact && <span className="ml-1 text-[10px] uppercase tracking-widest text-muted border border-line rounded px-1.5 py-0.5">Seoul Exchange</span>}
     </div>
   )
 }
@@ -94,9 +94,9 @@ function Trader({ session, onLeave }: { session: Session; onLeave: () => void })
     <main className="min-h-dvh max-w-md mx-auto pb-24">
       <header className="sticky top-0 z-10 bg-bg/90 backdrop-blur border-b border-line px-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
-          <Logo />
-          <button onClick={c.toggle} className="text-[10px] border border-line rounded px-2 py-1 text-muted">
-            {c.mode === 'kr' ? '🇰🇷 Red = up' : '🇺🇸 Green = up'}
+          <Logo compact />
+          <button onClick={c.toggle} className="text-[11px] border border-line rounded px-2 py-1 text-muted whitespace-nowrap">
+            {c.mode === 'kr' ? '🇰🇷 red ▲' : '🇺🇸 green ▲'}
           </button>
         </div>
         <div className="mt-3 flex items-end justify-between">
@@ -156,7 +156,7 @@ function Trader({ session, onLeave }: { session: Session; onLeave: () => void })
       )}
 
       {toast && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 slide-in rounded-xl px-4 py-3 text-sm font-semibold shadow-xl ${toast.ok ? 'bg-supa text-black' : 'bg-red-500 text-white'}`}>
+        <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 slide-in w-[90%] max-w-sm text-center rounded-xl px-4 py-3 text-sm font-semibold shadow-xl ${toast.ok ? 'bg-supa text-black' : 'bg-red-500 text-white'}`}>
           {toast.text}
         </div>
       )}
