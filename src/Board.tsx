@@ -58,9 +58,17 @@ export default function Board() {
             </div>
             <div className="num text-xl">{now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Seoul' })} KST</div>
           </div>
+          <a href="/trade" className="rounded-lg bg-supa text-black font-bold px-4 py-2">📱 Start trading</a>
           <button onClick={c.toggle} className="text-xs border border-line rounded px-2 py-1 text-muted">{c.mode === 'kr' ? '🇰🇷 Red = up' : '🇺🇸 Green = up'}</button>
         </div>
       </header>
+
+      {m.event.phase === 'closed' && (
+        <div className="mx-8 mb-4 rounded-2xl border border-yellow-400/60 bg-yellow-400/10 px-6 py-3 flex items-center justify-between slide-in">
+          <span className="text-xl font-extrabold">🔔 The market is closed. Final prices are locked.</span>
+          {m.leaders[0] && <span className="text-xl">👑 Richest trader: <b>{m.leaders[0].nickname}</b> <span className="num">{won(m.leaders[0].net_worth)}</span></span>}
+        </div>
+      )}
 
       <div className="flex-1 grid grid-cols-12 gap-4 px-8 pb-6 min-h-0">
         {/* Heat grid */}
@@ -101,6 +109,8 @@ export default function Board() {
               <div className="num text-sm mt-2 text-gray-600 break-all">{joinUrl.replace(/^https?:\/\//, '')}</div>
             </div>
           </div>
+
+          <Prediction stocks={sorted} realTop={m.event.real_top} />
 
           <Panel title="🔥 Top movers (10 min)">
             {movers.slice(0, 3).map((s) => (
@@ -153,6 +163,31 @@ function Panel({ title, children, grow }: { title: string; children: React.React
     <div className={`rounded-2xl bg-panel border border-line p-4 ${grow ? 'flex-1 min-h-0 overflow-hidden' : ''}`}>
       <div className="text-xs uppercase tracking-widest text-muted mb-2">{title}</div>
       {children}
+    </div>
+  )
+}
+
+function Prediction({ stocks, realTop }: { stocks: { ticker: string; price: number }[]; realTop: string[] }) {
+  const marketTop = stocks.slice(0, 3).map((s) => s.ticker)
+  const revealed = realTop.length > 0
+  const hits = marketTop.filter((t) => realTop.includes(t)).length
+  return (
+    <div className={`rounded-2xl border p-4 ${revealed ? 'border-supa bg-supa/10 slide-in' : 'bg-panel border-line'}`}>
+      <div className="text-xs uppercase tracking-widest text-muted mb-2">📊 Market vs real votes</div>
+      <div className="grid grid-cols-2 gap-3 num">
+        <div>
+          <div className="text-[10px] uppercase text-muted mb-1">Market predicts</div>
+          {marketTop.map((t, i) => (
+            <div key={t} className="py-0.5">{i + 1}. <b>${t}</b> {revealed && (realTop.includes(t) ? '✅' : '❌')}</div>
+          ))}
+        </div>
+        <div>
+          <div className="text-[10px] uppercase text-muted mb-1">Real votes</div>
+          {revealed ? realTop.map((t, i) => <div key={t} className="py-0.5">{i + 1}. <b>${t}</b></div>)
+            : <div className="text-muted text-sm">Revealed at minute 60…</div>}
+        </div>
+      </div>
+      {revealed && <div className="mt-3 text-center text-xl font-extrabold">The room called {hits}/3 {hits >= 2 ? '🔮' : '🤔'}</div>}
     </div>
   )
 }

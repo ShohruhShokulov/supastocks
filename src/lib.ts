@@ -15,6 +15,7 @@ export type Trade = {
   qty: number; total: number; price_after: number; created_at: string
 }
 export type Tick = { stock_id: string; price: number; at: string }
+export type EventState = { phase: 'open' | 'closed'; real_top: string[] }
 export type Leader = { id: string; nickname: string; cash: number; net_worth: number }
 
 // ---- Bonding curve (mirrors the Postgres functions) ----
@@ -69,6 +70,7 @@ export function useMarket() {
   const [leaders, setLeaders] = useState<Leader[]>([])
   const [flash, setFlash] = useState<Record<string, 'up' | 'down'>>({})
   const [live, setLive] = useState(false)
+  const [event, setEvent] = useState<EventState>({ phase: 'open', real_top: [] })
   const pending = useRef<number | null>(null)
 
   const loadTicks = useCallback(async () => {
@@ -99,6 +101,7 @@ export function useMarket() {
 
   useEffect(() => {
     supabase.from('stocks').select('*').then(({ data }) => data && setStocks(data))
+    supabase.from('event_state').select('phase,real_top').eq('id', 1).maybeSingle().then(({ data }) => data && setEvent(data))
     loadTicks(); loadSide()
     const tickTimer = window.setInterval(loadTicks, 30_000)
 
@@ -123,6 +126,10 @@ export function useMarket() {
         setTrades((prev) => [payload.new as Trade, ...prev].slice(0, 40))
         scheduleSide()
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'event_state' }, (payload) => {
+        const row = payload.new as EventState
+        setEvent({ phase: row.phase, real_top: row.real_top ?? [] })
+      })
       .subscribe((status) => setLive(status === 'SUBSCRIBED'))
 
     return () => { window.clearInterval(tickTimer); supabase.removeChannel(channel) }
@@ -136,5 +143,5 @@ export function useMarket() {
 
   const byId = useMemo(() => Object.fromEntries(stocks.map((s) => [s.id, s])), [stocks])
 
-  return { stocks, trades, ticks, players, leaders, flash, live, change, byId, refresh: loadSide }
+  return { stocks, trades, ticks, players, leaders, flash, live, event, change, byId, refresh: loadSide }
 }

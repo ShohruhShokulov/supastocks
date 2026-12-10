@@ -95,6 +95,7 @@ function Trader({ session, onLeave }: { session: Session; onLeave: () => void })
       <header className="sticky top-0 z-10 bg-bg/90 backdrop-blur border-b border-line px-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
           <Logo compact />
+          <a href="/board" className="ml-auto mr-2 text-[11px] border border-line rounded px-2 py-1 text-muted whitespace-nowrap">📺 Board</a>
           <button onClick={c.toggle} className="text-[11px] border border-line rounded px-2 py-1 text-muted whitespace-nowrap">
             {c.mode === 'kr' ? '🇰🇷 red ▲' : '🇺🇸 green ▲'}
           </button>
@@ -110,6 +111,10 @@ function Trader({ session, onLeave }: { session: Session; onLeave: () => void })
           </div>
         </div>
       </header>
+
+      {m.event.phase === 'closed' && (
+        <div className="mx-4 mt-3 rounded-xl border border-yellow-400/60 bg-yellow-400/10 px-4 py-3 text-sm font-semibold">🔔 The market is closed. Final prices are locked. Check the board for the winner!</div>
+      )}
 
       {tab === 'market' && (
         <ul className="divide-y divide-line">
